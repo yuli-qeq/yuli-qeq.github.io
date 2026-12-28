@@ -1,5 +1,6 @@
 const canvas = document.getElementById('set');
 const context = canvas.getContext('2d');
+const btn1 = document.getElementById('btn1');
 canvas.height = canvas.offsetHeight;
 canvas.width = canvas.offsetWidth;
 let scale = 2;
@@ -11,7 +12,6 @@ let oldTime = null;
 let newTime = null;
 let rAF = null;
 let update_bool = false;
-canvas.onclick = function(){update_bool=!update_bool; }
 let real = "real";
 let imag = "imag";
 //−0.8 + 0.156i
@@ -20,9 +20,17 @@ let c = {
     imag: 0.156
 };
 let input_iter = document.getElementById("input_iter");
-let curr_iter = 0;
 let set_array = null;
 let set_iter_array = null;
+
+let defaultBtnTxt = btn1.innerText;
+
+const nextTick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+document.getElementById('form1').addEventListener('submit', function(event) {
+    event.preventDefault();
+    update();
+});
 
 function canvas_pix_get_xy(pix_x, pix_y){
     let x = (pix_x - sx)/smin * scale;
@@ -55,9 +63,7 @@ function complex_abs(a){
     return Math.sqrt(Math.pow(a[real], 2) + Math.pow(a[imag], 2));
 }
 
-document.getElementById('form1').addEventListener('submit', function(event) {
-    event.preventDefault();
-    curr_iter = 0;
+function prepare() {
     scale = Number(document.getElementById("input_scale").value);
     c[real] = Number(document.getElementById("input_cr").value);
     c[imag] = Number(document.getElementById("input_ci").value);
@@ -66,16 +72,8 @@ document.getElementById('form1').addEventListener('submit', function(event) {
     for (let i=0; i<canvas.width; i++){
         set_array[i] = [];
         set_iter_array[i] = [];
-        for (let j=0; j<canvas.height; j++){
-            let v = canvas_pix_get_xy(i, j);
-            set_array[i][j] = {
-                real: v[0],
-                imag: v[1]
-            };
-            set_iter_array[i][j] = 0;
-        }
     }
-});
+};
 
 function draw_pix(x, y, color){
     context.fillStyle = "red";
@@ -89,43 +87,53 @@ function draw_pix(x, y, color){
     
 }
 
-function update() {
-    if (curr_iter < input_iter.value){
-        curr_iter++;
-        console.log(curr_iter);
-        for (let i=0; i<set_array.length; i++){
-            for (let j=0; j<set_array[i].length; j++){
-                //let abs_old_bool = complex_abs(set_array[i][j]) < 2;
-                let v_old = parseInt(set_iter_array[i][j]/(curr_iter-1)*255);
-                set_array[i][j] = complex_add(complex_mult(set_array[i][j], set_array[i][j]), c);
-                if (complex_abs(set_array[i][j]) <= 2) set_iter_array[i][j] = curr_iter;
-                let v = parseInt(set_iter_array[i][j]/curr_iter*255);
-                if (v_old != v) draw_pix(i, j, HEXfromArrayRGBA([v, v, v, 255]));
-                // if (abs_new_bool && !abs_old_bool) draw_pix(i, j, "white");
-                // else if (abs_old_bool && !abs_new_bool) draw_pix(i, j, "black");
-            }
+function clear(){
+    for (let i=0; i<canvas.width; i++){
+        for (let j=0; j<canvas.height; j++){
+            let v = canvas_pix_get_xy(i, j);
+            set_array[i][j] = {
+                real: v[0],
+                imag: v[1]
+            };
+            set_iter_array[i][j] = 0;
         }
     }
-}
-
-function loop() {
-    newTime = Date.now();
-    if (newTime - oldTime > 10 && update_bool) {
-        update();
-        oldTime = newTime;
-    }
-    rAF = requestAnimationFrame(loop);
-}
-
-function clear(){
     context.clearRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = "white";
+    context.fillStyle = "black";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.beginPath();
 }
 
+async function update() {
+    clear();
+    let iter = input_iter.value; 
+    let curr_iter = 0;
+    while (curr_iter < iter){
+        curr_iter++;
+
+        btn1.innerText = Math.floor(curr_iter / iter * 100) + '%';
+        //console.log(btn1.innerText);
+        await nextTick();
+
+        for (let i=0; i<set_array.length; i++){
+            for (let j=0; j<set_array[i].length; j++){
+                set_array[i][j] = complex_add(complex_mult(set_array[i][j], set_array[i][j]), c);
+                if (complex_abs(set_array[i][j]) <= 2) set_iter_array[i][j] = curr_iter;
+            }
+        }
+    }
+    for (let i=0; i<set_iter_array.length; i++){
+        for (let j=0; j<set_iter_array[i].length; j++){
+            let v = parseInt(set_iter_array[i][j]/iter*255);
+            if (v > 255) console.log('bug');
+            draw_pix(i, j, HEXfromArrayRGBA([v, v, v, 255]));   
+        }
+    }
+    btn1.innerText = defaultBtnTxt;
+}
+
+prepare();
 clear();
-rAF = requestAnimationFrame(loop);
 
 function HEXfromArrayRGBA(color){
     // color = [255, 128, 128, 255];

@@ -15,11 +15,15 @@ let update_bool = false;
 let real = "real";
 let imag = "imag";
 //−0.8 + 0.156i
+let iter = 100;
 let c = {
     real: -0.8,
     imag: 0.156
 };
 let input_iter = document.getElementById("input_iter");
+let input_cr = document.getElementById("input_cr");
+let input_ci = document.getElementById("input_ci");
+let input_scale = document.getElementById("input_scale");
 let set_array = null;
 let set_iter_array = null;
 
@@ -64,9 +68,6 @@ function complex_abs(a){
 }
 
 function prepare() {
-    scale = Number(document.getElementById("input_scale").value);
-    c[real] = Number(document.getElementById("input_cr").value);
-    c[imag] = Number(document.getElementById("input_ci").value);
     set_array = [];
     set_iter_array = [];
     for (let i=0; i<canvas.width; i++){
@@ -84,7 +85,6 @@ function draw_pix(x, y, color){
         console.log(e);
     }
     context.fillRect(x, y, 1, 1);
-    
 }
 
 function clear(){
@@ -98,23 +98,28 @@ function clear(){
             set_iter_array[i][j] = 0;
         }
     }
+
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.fillStyle = "black";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.beginPath();
 }
 
+function readValues() {
+    c[real] = Number(input_cr.value);
+    c[imag] = Number(input_ci.value);
+    iter = Number(input_iter.value); 
+    scale = Number(input_scale.value);
+}
+
 async function update() {
     clear();
-    let iter = input_iter.value; 
+    readValues();
     let curr_iter = 0;
     while (curr_iter < iter){
         curr_iter++;
-
         btn1.innerText = Math.floor(curr_iter / iter * 100) + '%';
-        //console.log(btn1.innerText);
         await nextTick();
-
         for (let i=0; i<set_array.length; i++){
             for (let j=0; j<set_array[i].length; j++){
                 set_array[i][j] = complex_add(complex_mult(set_array[i][j], set_array[i][j]), c);
